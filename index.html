@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Word Ladder</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #161616;
+      --surface: #1f1f1f;
+      --border: #2e2e2e;
+      --text: #e8e4da;
+      --muted: #9a9590;
+      --gold: #f0c040;
+      --gold-glow: rgba(240, 192, 64, 0.3);
+      --green: #4a9e87;
+      --red: #c0504a;
+      --col-pad: 64px; /* gap between columns — space for SVG lines */
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, 'Helvetica Neue', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 24px 80px;
+      gap: 0;
+    }
+
+    /* ── Instructions ── */
+    #instructions {
+      width: 100%;
+      max-width: 760px;
+      margin-bottom: 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    #steps {
+      list-style: none;
+      counter-reset: steps;
+      display: inline-flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+    }
+    #steps li {
+      counter-increment: steps;
+      font-size: 0.92rem;
+      color: #c0bbb5;
+      line-height: 1.7;
+      font-style: italic;
+    }
+    #steps li::before {
+      content: counter(steps) ".  ";
+      color: var(--muted);
+      font-style: normal;
+    }
+    #instructions-tagline {
+      margin-top: 22px;
+      padding-top: 18px;
+      width: 100%;
+      text-align: center;
+      border-top: 1px solid var(--border);
+      font-size: 0.95rem;
+      color: #c0bbb5;
+      font-style: italic;
+      line-height: 1.7;
+    }
+
+    /* ── Poem prompt ── */
+    #poem-prompt {
+      font-size: 0.88rem;
+      color: #7a7570;
+      font-style: italic;
+      line-height: 1.7;
+      padding-top: 6px;
+    }
+
+    /* ── Shared two-column layout ── */
+    .two-col {
+      display: flex;
+      flex-direction: row;
+      width: 100%;
+      max-width: 760px;
+      align-items: flex-start;
+    }
+    .col-left  { flex: 1; min-width: 0; padding-right: var(--col-pad); }
+    .col-right { flex: 1; min-width: 0; padding-left:  var(--col-pad); }
+
+    /* Right pre-column stretches to match left height, content anchors bottom */
+    #pre-columns { align-items: stretch; }
+    #pre-columns .col-right {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    /* ── Header ── */
+    #app-header {
+      text-align: center;
+      position: relative;
+      width: 100%;
+      max-width: 760px;
+      margin-bottom: 40px;
+    }
+    #app-header h1 {
+      font-size: 2rem;
+      font-weight: 300;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    #app-header .subtitle {
+      font-size: 0.82rem;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* ── API key button ── */
+    #api-key-btn {
+      position: absolute;
+      top: 0; right: 0;
+      background: none;
+      border: 1px solid var(--border);
+      color: #444;
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    #api-key-btn:hover { color: var(--muted); border-color: var(--muted); }
+    #api-key-btn.has-key { color: var(--green); border-color: var(--green); }
+
+    /* ── API key modal ── */
+    #api-modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    #api-modal-overlay.open { display: flex; }
+    #api-modal {
+      background: #222;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 28px 32px;
+      width: 420px;
+      max-width: 90vw;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    #api-modal h3 {
+      font-size: 0.8rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    #api-modal p { font-size: 0.8rem; color: var(--muted); line-height: 1.6; }
+    #api-key-input {
+      width: 100%;
+      background: #161616;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      color: var(--text);
+      font-family: 'Courier New', monospace;
+      font-size: 0.8rem;
+      padding: 10px 12px;
+      outline: none;
+    }
+    #api-key-input:focus { border-color: var(--gold); }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+    .modal-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      padding: 7px 16px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .modal-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .modal-btn.primary { border-color: var(--gold); color: var(--gold); }
+    .modal-btn.primary:hover { background: var(--gold-glow); }
+
+    /* ── Pre-columns (role input + instructions + labels) ── */
+    #pre-columns {
+      margin-bottom: 20px;
+    }
+
+    /* Left pre: role input + autofill + instruction + toggle */
+    #role-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    #role-label {
+      font-size: 0.74rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    #role-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      font-size: 1.1rem;
+      font-weight: 300;
+      font-style: italic;
+      padding: 6px 0;
+      outline: none;
+      transition: border-color 0.2s;
+      font-family: 'Georgia', serif;
+    }
+    #role-input::placeholder { color: #3a3a3a; }
+    #role-input:focus { border-bottom-color: var(--gold); }
+
+    #autofill-btn {
+      display: none;
+      align-self: flex-start;
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 3px;
+      cursor: pointer;
+      margin-top: 2px;
+      transition: border-color 0.2s, color 0.2s, opacity 0.2s;
+      align-items: center;
+      gap: 6px;
+    }
+    #autofill-btn.visible { display: flex; }
+    #autofill-btn:hover { border-color: var(--gold); color: var(--gold); }
+    #autofill-btn:disabled { opacity: 0.4; cursor: default; }
+    #autofill-btn .spinner {
+      width: 10px; height: 10px;
+      border: 1.5px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      display: none;
+    }
+    #autofill-btn.loading .spinner { display: block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .col-instruction {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.6;
+      font-style: italic;
+      margin-bottom: 12px;
+    }
+
+    .col-header-row {
+      display: flex;
+      align-items: center;
+      height: 30px;
+    }
+
+    #toggle-column-type {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.74rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    #toggle-column-type:hover { border-color: var(--gold); color: var(--gold); }
+
+    /* NOUNS label styled to match VERBS toggle weight */
+    .col-label {
+      font-size: 0.74rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 3px;
+    }
+
+    /* ── Columns section (word lists only) ── */
+    #columns-section {
+      position: relative;
+      margin-bottom: 24px;
+    }
+
+    #connection-svg {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 10;
+      overflow: visible;
+    }
+
+    /* ── Word items ── */
+    .word-list { display: flex; flex-direction: column; gap: 6px; }
+
+    .word-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 38px;
+    }
+
+    .word-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      font-family: 'Courier New', 'Courier', monospace;
+      font-size: 0.95rem;
+      padding: 4px 0;
+      outline: none;
+      transition: opacity 0.2s;
+      min-width: 0;
+    }
+    .word-input::placeholder { color: #3a3a3a; }
+    .word-item.connected .word-input { opacity: 0.38; }
+
+    .remove-word-btn {
+      background: none;
+      border: none;
+      color: #3a3a3a;
+      font-size: 1rem;
+      cursor: pointer;
+      line-height: 1;
+      padding: 0 2px;
+      opacity: 0;
+      transition: opacity 0.15s, color 0.15s;
+      flex-shrink: 0;
+    }
+    .word-item:hover .remove-word-btn { opacity: 1; }
+    .remove-word-btn:hover { color: var(--red); }
+
+    /* ── Connection dots ── */
+    .connection-dot {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      border: 2px solid #3d3d3d;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+      position: relative;
+    }
+    .connection-dot::before {
+      content: '';
+      position: absolute;
+      inset: -10px;
+    }
+    .connection-dot:hover { border-color: var(--gold); }
+    .word-item.selected .connection-dot {
+      background: var(--gold);
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px var(--gold-glow);
+    }
+    .word-item.connected .connection-dot {
+      background: var(--green);
+      border-color: var(--green);
+    }
+    .connection-dot.drag-target {
+      border-color: var(--gold);
+      background: var(--gold-glow);
+      box-shadow: 0 0 0 3px var(--gold-glow);
+    }
+
+    /* Left col: dot on right edge */
+    .col-left .connection-dot { order: 10; margin-left: auto; }
+    .col-left .remove-word-btn { order: 9; }
+    .col-left .word-input { order: 1; }
+    /* Right col: dot on left edge */
+    .col-right .connection-dot { order: -1; }
+    /* Ensure noun inputs match verb column font */
+    .col-right .word-input { font-family: 'Courier New', 'Courier', monospace; }
+
+    /* Add-word button */
+    .add-word-btn {
+      background: none;
+      border: none;
+      color: #3a3a3a;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      padding: 8px 0;
+      text-align: left;
+      transition: color 0.15s;
+      margin-top: 4px;
+    }
+    .add-word-btn:hover { color: var(--muted); }
+    .col-right .add-word-btn { padding-left: 20px; }
+
+    /* ── Controls ── */
+    #controls-section {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 32px;
+    }
+    .ctrl-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 8px 20px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .ctrl-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .ctrl-btn.danger:hover { border-color: var(--red); color: var(--red); }
+
+    /* ── Pairings ── */
+    #pairings-section {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .pairings-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pairings-header label {
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    #sync-btn {
+      background: none;
+      border: none;
+      color: #3a3a3a;
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 2px;
+      transition: color 0.15s;
+    }
+    #sync-btn:hover { color: var(--muted); }
+    #pairings-textarea {
+      width: 100%;
+      min-height: 160px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text);
+      font-family: 'Courier New', 'Courier', monospace;
+      font-size: 1rem;
+      line-height: 1.8;
+      padding: 16px 20px;
+      outline: none;
+      resize: vertical;
+    }
+    #pairings-textarea::placeholder { color: #363636; }
+
+    /* SVG lines */
+    .connection-line {
+      stroke: var(--gold);
+      stroke-width: 1.5;
+      opacity: 0.65;
+    }
+    .drag-line {
+      stroke: var(--gold);
+      stroke-width: 1.5;
+      opacity: 0.45;
+      stroke-dasharray: 5 4;
+      pointer-events: none;
+    }
+    .cut-line {
+      stroke: #e06060;
+      stroke-width: 2;
+      opacity: 0.75;
+      stroke-linecap: round;
+      pointer-events: none;
+    }
+
+    /* New-connection draw-in animation */
+    @keyframes lineIn {
+      from { opacity: 0; }
+      to   { opacity: 0.65; }
+    }
+    .connection-line.line-new {
+      animation: lineIn 0.28s ease-out both;
+    }
+
+    /* Copy button — matches sync-btn */
+    #copy-btn {
+      background: none;
+      border: none;
+      color: #3a3a3a;
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 2px;
+      transition: color 0.15s;
+    }
+    #copy-btn:hover { color: var(--muted); }
+    #copy-btn.copied { color: var(--green); }
+  </style>
+</head>
+<body>
+
+  <header id="app-header">
+    <h1>Word Ladder</h1>
+    <p class="subtitle">a tool to create unconventional word pairings for creative inspiration</p>
+    <button id="api-key-btn">⚙ API key</button>
+  </header>
+
+  <div id="instructions">
+    <ol id="steps">
+      <li>Think of a role or job i.e. a gardener, a surgeon, a lighthouse keeper, etc.</li>
+      <li>Fill the left column with verbs or actions that are related to that role.</li>
+      <li>Fill the right column with nouns or objects you can see around you.</li>
+      <li>Connect them by clicking the dots, dragging between them, or letting the tool pair them at random.</li>
+      <li>To remove a connection, drag across its line like a knife — it will snap.</li>
+    </ol>
+    <p id="instructions-tagline">The unlikely combinations that result are your building blocks. Piece them together and see what happens!</p>
+  </div>
+
+  <!-- API key modal -->
+  <div id="api-modal-overlay">
+    <div id="api-modal">
+      <h3>Anthropic API key</h3>
+      <p>Used locally to autofill verbs. Stored only in your browser — never sent anywhere else.</p>
+      <input type="password" id="api-key-input" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+      <div class="modal-actions">
+        <button class="modal-btn" id="modal-cancel-btn">Cancel</button>
+        <button class="modal-btn primary" id="modal-save-btn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Column headers (role input + instructions + labels) -->
+  <div class="two-col" id="pre-columns">
+    <div class="col-left">
+      <div id="role-block">
+        <label id="role-label" for="role-input">type a role or job</label>
+        <input type="text" id="role-input" placeholder="enter a role…" autocomplete="off" spellcheck="false">
+        <button id="autofill-btn">
+          <span class="spinner"></span>
+          <span class="btn-label">✦ Autofill verbs</span>
+        </button>
+      </div>
+      <p class="col-instruction" id="left-instruction">What are some verbs associated with your role?</p>
+      <div class="col-header-row">
+        <button id="toggle-column-type">
+          <span id="column-type-label">Verbs</span>
+          <span>⇄</span>
+        </button>
+      </div>
+    </div>
+    <div class="col-right">
+      <p class="col-instruction" id="right-instruction">What are some items in your field of vision right now in this moment?</p>
+      <div class="col-header-row">
+        <span class="col-label">Nouns</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Word columns (aligned word rows + SVG overlay) -->
+  <section class="two-col" id="columns-section">
+    <svg id="connection-svg" aria-hidden="true"></svg>
+
+    <div class="col-left" id="left-column">
+      <div class="word-list" id="left-word-list"></div>
+      <button class="add-word-btn" id="add-left-word">+ add word</button>
+    </div>
+
+    <div class="col-right" id="right-column">
+      <div class="word-list" id="right-word-list"></div>
+      <button class="add-word-btn" id="add-right-word">+ add word</button>
+    </div>
+  </section>
+
+  <section id="controls-section">
+    <button class="ctrl-btn" id="connect-random-btn">Connect Randomly</button>
+    <button class="ctrl-btn danger" id="clear-connections-btn">Clear Lines</button>
+    <button class="ctrl-btn danger" id="clear-all-btn">Start Fresh</button>
+  </section>
+
+  <section id="pairings-section">
+    <div class="pairings-header">
+      <label for="pairings-textarea">Your pairs — edit freely</label>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <button id="copy-btn" title="Copy pairings to clipboard">⎘ copy</button>
+        <button id="sync-btn" title="If you've edited the pairs manually, this regenerates them from your connections — discarding your edits">↺ reset pairs</button>
+      </div>
+    </div>
+    <textarea id="pairings-textarea" spellcheck="false" placeholder="connections will appear here…"></textarea>
+    <p id="poem-prompt">now expand these into a short poem where each line incorporates one of the pairings somehow — it doesn't need to make perfect sense.</p>
+  </section>
+
+<script>
+  // ── State ──────────────────────────────────────────────────────────────────
+
+  let _wordSeq = 0, _connSeq = 0, _lastCreatedConnId = null;
+  function newWordId() { return `w${++_wordSeq}`; }
+  function newConnId() { return `c${++_connSeq}`; }
+
+  const state = {
+    role: '',
+    columnType: 'verbs',
+    words: { left: [], right: [] },
+    connections: [],
+    selectedLeftId: null,
+    pairingsManuallyEdited: false
+  };
+
+  function makeWord(text = '') {
+    return { id: newWordId(), text, connected: false };
+  }
+
+  // ── Render ─────────────────────────────────────────────────────────────────
+
+  function render() {
+    renderColumn('left');
+    renderColumn('right');
+    requestAnimationFrame(renderSVG);
+    syncPairings();
+  }
+
+  function renderColumn(side) {
+    const list = document.getElementById(side === 'left' ? 'left-word-list' : 'right-word-list');
+    const words = state.words[side];
+    const stateIds = words.map(w => w.id);
+
+    Array.from(list.querySelectorAll('.word-item')).forEach(el => {
+      if (!stateIds.includes(el.dataset.id)) el.remove();
+    });
+
+    words.forEach(word => {
+      let item = list.querySelector(`.word-item[data-id="${word.id}"]`);
+      if (!item) {
+        item = createWordItemEl(word.id, side);
+        list.appendChild(item);
+      }
+      item.classList.toggle('selected', state.selectedLeftId === word.id);
+      item.classList.toggle('connected', word.connected);
+      const input = item.querySelector('.word-input');
+      if (document.activeElement !== input) input.value = word.text;
+    });
+
+    if (side === 'left') {
+      document.getElementById('column-type-label').textContent =
+        state.columnType === 'verbs' ? 'Verbs' : 'Adjectives';
+    }
+  }
+
+  function createWordItemEl(id, side) {
+    const item = document.createElement('div');
+    item.className = 'word-item';
+    item.dataset.id = id;
+    item.dataset.side = side;
+
+    const dot = document.createElement('span');
+    dot.className = 'connection-dot';
+    dot.addEventListener('mousedown', e => onDotMouseDown(e, id, side));
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'word-input';
+    input.placeholder = side === 'left'
+      ? (state.columnType === 'verbs' ? 'verb…' : 'adjective…')
+      : 'noun…';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.addEventListener('input', () => { updateWordText(id, side, input.value); });
+
+    const removeBtn = document.createElement('button');
+    removeBtn.className = 'remove-word-btn';
+    removeBtn.innerHTML = '×';
+    removeBtn.setAttribute('aria-label', 'remove word');
+    removeBtn.addEventListener('click', () => removeWord(id, side));
+
+    item.append(dot, input, removeBtn);
+    return item;
+  }
+
+  // ── SVG Lines ──────────────────────────────────────────────────────────────
+
+  function renderSVG() {
+    const svg = document.getElementById('connection-svg');
+    // Preserve live drag/cut lines across re-renders
+    const dragLine = svg.querySelector('.drag-line');
+    const cutLine  = svg.querySelector('.cut-line');
+    svg.innerHTML = '';
+    if (dragLine) svg.appendChild(dragLine);
+    if (cutLine)  svg.appendChild(cutLine);
+
+    const cr = document.getElementById('columns-section').getBoundingClientRect();
+    svg.setAttribute('viewBox', `0 0 ${cr.width} ${cr.height}`);
+
+    state.connections.forEach(conn => {
+      const leftItem  = document.querySelector(`#left-column  .word-item[data-id="${conn.leftId}"]`);
+      const rightItem = document.querySelector(`#right-column .word-item[data-id="${conn.rightId}"]`);
+      if (!leftItem || !rightItem) return;
+      const p1 = getDotCenter(leftItem.querySelector('.connection-dot'));
+      const p2 = getDotCenter(rightItem.querySelector('.connection-dot'));
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', p1.x); line.setAttribute('y1', p1.y);
+      line.setAttribute('x2', p2.x); line.setAttribute('y2', p2.y);
+      const isNew = conn.id === _lastCreatedConnId;
+      line.setAttribute('class', isNew ? 'connection-line line-new' : 'connection-line');
+      if (isNew) { setTimeout(() => { _lastCreatedConnId = null; }, 300); }
+      svg.insertBefore(line, svg.firstChild); // keep drag-line on top
+    });
+  }
+
+  function getDotCenter(dotEl) {
+    const cr = document.getElementById('columns-section').getBoundingClientRect();
+    const dr = dotEl.getBoundingClientRect();
+    return { x: dr.left - cr.left + dr.width / 2, y: dr.top - cr.top + dr.height / 2 };
+  }
+
+  // ── Word Management ────────────────────────────────────────────────────────
+
+  function addWord(side, focus = true, syncOther = false) {
+    const word = makeWord();
+    state.words[side].push(word);
+    if (syncOther) {
+      const other = side === 'left' ? 'right' : 'left';
+      state.words[other].push(makeWord());
+    }
+    render();
+    if (focus) {
+      const list = document.getElementById(side === 'left' ? 'left-word-list' : 'right-word-list');
+      list.querySelector(`.word-item[data-id="${word.id}"]`)?.querySelector('.word-input')?.focus();
+    }
+    return word.id;
+  }
+
+  function removeWord(id, side) {
+    state.words[side] = state.words[side].filter(w => w.id !== id);
+    state.connections = state.connections.filter(c => c.leftId !== id && c.rightId !== id);
+    recomputeConnectedFlags();
+    render();
+  }
+
+  function updateWordText(id, side, val) {
+    const word = state.words[side].find(w => w.id === id);
+    if (word) word.text = val;
+    syncPairings();
+  }
+
+  // ── Drag & click on dots ───────────────────────────────────────────────────
+
+  const drag = {
+    active: false, fromId: null, fromSide: null,
+    startX: 0, startY: 0, isDragging: false, liveLine: null, lastTarget: null,
+    mode: 'new',      // 'new' | 'move'
+    moveConn: null    // original connection when mode === 'move'
+  };
+
+  function onDotMouseDown(e, id, side) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation(); // prevent triggering cut gesture
+
+    const words = side === 'left' ? state.words.left : state.words.right;
+    const word  = words.find(w => w.id === id);
+
+    if (word && word.connected) {
+      // ── Move mode: lift existing connection ──
+      const conn = side === 'left'
+        ? state.connections.find(c => c.leftId  === id)
+        : state.connections.find(c => c.rightId === id);
+      if (!conn) return;
+      drag.mode     = 'move';
+      drag.moveConn = conn;
+      // Temporarily remove so the dot becomes free and lines redraw
+      state.connections = state.connections.filter(c => c.id !== conn.id);
+      recomputeConnectedFlags();
+      renderColumn('left'); renderColumn('right');
+      requestAnimationFrame(renderSVG);
+    } else {
+      drag.mode     = 'new';
+      drag.moveConn = null;
+    }
+
+    drag.fromId = id; drag.fromSide = side;
+    drag.startX = e.clientX; drag.startY = e.clientY;
+    drag.isDragging = false; drag.active = true; drag.lastTarget = null;
+    document.addEventListener('mousemove', onDragMove);
+    document.addEventListener('mouseup', onDragEnd);
+  }
+
+  function onDragMove(e) {
+    if (!drag.active) return;
+    const dx = e.clientX - drag.startX, dy = e.clientY - drag.startY;
+
+    if (!drag.isDragging && Math.hypot(dx, dy) > 5) {
+      drag.isDragging = true;
+      state.selectedLeftId = null;
+      renderColumn('left');
+      const svg = document.getElementById('connection-svg');
+      drag.liveLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      drag.liveLine.setAttribute('class', 'drag-line');
+      svg.appendChild(drag.liveLine);
+      document.body.style.cursor = 'crosshair';
+    }
+
+    if (!drag.isDragging || !drag.liveLine) return;
+
+    const sourceItem = document.querySelector(`#${drag.fromSide === 'left' ? 'left' : 'right'}-column .word-item[data-id="${drag.fromId}"]`);
+    if (!sourceItem) return;
+    const p1 = getDotCenter(sourceItem.querySelector('.connection-dot'));
+    const cr = document.getElementById('columns-section').getBoundingClientRect();
+    drag.liveLine.setAttribute('x1', p1.x); drag.liveLine.setAttribute('y1', p1.y);
+    drag.liveLine.setAttribute('x2', e.clientX - cr.left);
+    drag.liveLine.setAttribute('y2', e.clientY - cr.top);
+
+    // Highlight valid drop target
+    drag.liveLine.style.display = 'none';
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    drag.liveLine.style.display = '';
+    const targetDot  = under?.closest?.('.connection-dot');
+    const targetItem = targetDot?.closest('.word-item');
+
+    if (drag.lastTarget && drag.lastTarget !== targetDot) {
+      drag.lastTarget.classList.remove('drag-target');
+      drag.lastTarget = null;
+    }
+    if (targetDot && targetItem && targetItem.dataset.side !== drag.fromSide) {
+      const tWords = targetItem.dataset.side === 'left' ? state.words.left : state.words.right;
+      const tWord  = tWords.find(w => w.id === targetItem.dataset.id);
+      if (tWord && !tWord.connected) {
+        targetDot.classList.add('drag-target');
+        drag.lastTarget = targetDot;
+      }
+    }
+  }
+
+  function onDragEnd(e) {
+    document.removeEventListener('mousemove', onDragMove);
+    document.removeEventListener('mouseup', onDragEnd);
+    document.body.style.cursor = '';
+    if (drag.lastTarget) { drag.lastTarget.classList.remove('drag-target'); drag.lastTarget = null; }
+    if (!drag.active) return;
+    drag.active = false;
+
+    if (drag.isDragging) {
+      drag.isDragging = false;
+      drag.liveLine?.remove(); drag.liveLine = null;
+
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      const targetDot  = under?.closest?.('.connection-dot');
+      const targetItem = targetDot?.closest('.word-item');
+
+      const connected = (() => {
+        if (targetItem && targetItem.dataset.side !== drag.fromSide) {
+          const tId     = targetItem.dataset.id;
+          const leftId  = drag.fromSide === 'left' ? drag.fromId : tId;
+          const rightId = drag.fromSide === 'right' ? drag.fromId : tId;
+          const lw = state.words.left.find(w => w.id === leftId);
+          const rw = state.words.right.find(w => w.id === rightId);
+          if (lw && !lw.connected && rw && !rw.connected) {
+            createConnection(leftId, rightId);
+            render();
+            return true;
+          }
+        }
+        return false;
+      })();
+
+      // If move failed to land on a valid target, restore original connection
+      if (!connected && drag.mode === 'move' && drag.moveConn) {
+        state.connections.push(drag.moveConn);
+        recomputeConnectedFlags();
+        render();
+      }
+    } else {
+      // Pure click — only trigger click logic in 'new' mode
+      if (drag.mode === 'new') handleDotClick(drag.fromId, drag.fromSide);
+      // In 'move' mode a click (no drag) restores the connection
+      if (drag.mode === 'move' && drag.moveConn) {
+        state.connections.push(drag.moveConn);
+        recomputeConnectedFlags();
+        render();
+      }
+    }
+    drag.fromId = null; drag.fromSide = null; drag.moveConn = null;
+  }
+
+  function handleDotClick(id, side) {
+    if (side === 'left') {
+      const word = state.words.left.find(w => w.id === id);
+      if (!word || word.connected) return;
+      state.selectedLeftId = state.selectedLeftId === id ? null : id;
+      renderColumn('left');
+    } else {
+      if (!state.selectedLeftId) return;
+      const rightWord = state.words.right.find(w => w.id === id);
+      if (!rightWord || rightWord.connected) return;
+      createConnection(state.selectedLeftId, id);
+      state.selectedLeftId = null;
+      render();
+    }
+  }
+
+  // ── Connection Management ──────────────────────────────────────────────────
+
+  function createConnection(leftId, rightId) {
+    const conn = { id: newConnId(), leftId, rightId };
+    state.connections.push(conn);
+    _lastCreatedConnId = conn.id;
+    const lw = state.words.left.find(w => w.id === leftId);
+    const rw = state.words.right.find(w => w.id === rightId);
+    if (lw) lw.connected = true;
+    if (rw) rw.connected = true;
+    syncPairings();
+  }
+
+  function clearConnections() {
+    state.connections = [];
+    state.words.left.forEach(w => w.connected = false);
+    state.words.right.forEach(w => w.connected = false);
+    state.selectedLeftId = null;
+    state.pairingsManuallyEdited = false;
+    render();
+    document.getElementById('pairings-textarea').value = '';
+  }
+
+  function recomputeConnectedFlags() {
+    const cl = new Set(state.connections.map(c => c.leftId));
+    const cr = new Set(state.connections.map(c => c.rightId));
+    state.words.left.forEach(w => w.connected = cl.has(w.id));
+    state.words.right.forEach(w => w.connected = cr.has(w.id));
+  }
+
+  // ── Random Connect ─────────────────────────────────────────────────────────
+
+  function connectRandomly() {
+    // Always clear and reshuffle for a fresh configuration
+    state.connections = [];
+    state.words.left.forEach(w => w.connected = false);
+    state.words.right.forEach(w => w.connected = false);
+    state.pairingsManuallyEdited = false;
+    const allLeft  = state.words.left.filter(w => w.text.trim());
+    const allRight = state.words.right.filter(w => w.text.trim());
+    fisherYates(allLeft); fisherYates(allRight);
+    const n = Math.min(allLeft.length, allRight.length);
+    for (let i = 0; i < n; i++) createConnection(allLeft[i].id, allRight[i].id);
+    render();
+  }
+
+  function fisherYates(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  // ── Column Type Toggle ─────────────────────────────────────────────────────
+
+  function toggleColumnType() {
+    state.columnType = state.columnType === 'verbs' ? 'adjectives' : 'verbs';
+    document.querySelectorAll('#left-word-list .word-input').forEach(inp => {
+      inp.placeholder = state.columnType === 'verbs' ? 'verb…' : 'adjective…';
+    });
+    updateLeftInstruction();
+    renderColumn('left');
+  }
+
+  // ── Role & instructions ────────────────────────────────────────────────────
+
+  function updateLeftInstruction() {
+    const role = state.role.trim();
+    const type = state.columnType === 'verbs' ? 'verbs' : 'adjectives';
+    document.getElementById('left-instruction').textContent = role
+      ? `What are some ${type} associated with "${role}"?`
+      : `What are some ${type} associated with your role?`;
+  }
+
+  function updateAutofillVisibility() {
+    const btn = document.getElementById('autofill-btn');
+    btn.classList.toggle('visible', state.role.trim().length > 0);
+  }
+
+  // ── Autofill Verbs ─────────────────────────────────────────────────────────
+
+  async function autofillVerbs() {
+    const apiKey = localStorage.getItem('wl_api_key');
+    if (!apiKey) { openApiModal(); return; }
+
+    const btn = document.getElementById('autofill-btn');
+    btn.disabled = true;
+    btn.classList.add('loading');
+    btn.querySelector('.btn-label').textContent = 'Thinking…';
+
+    const type   = state.columnType === 'verbs' ? 'action verbs' : 'adjectives';
+    const prompt = `List 8 vivid, specific ${type} a ${state.role.trim()} uses or experiences in their work. Return ONLY the words, one per line, no numbers, no punctuation, no explanations.`;
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'content-type': 'application/json',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-haiku-4-5-20251001',
+          max_tokens: 150,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error?.message || `HTTP ${res.status}`);
+      }
+
+      const data = await res.json();
+      const words = data.content[0].text
+        .split('\n')
+        .map(w => w.trim().toLowerCase().replace(/[^a-z\s'-]/g, ''))
+        .filter(Boolean)
+        .slice(0, 8);
+
+      // Replace left words; remove connections to old left words
+      const oldLeftIds = new Set(state.words.left.map(w => w.id));
+      state.connections = state.connections.filter(c => !oldLeftIds.has(c.leftId));
+      state.words.left = words.map(text => makeWord(text));
+      // Pad to match right column count
+      while (state.words.left.length < state.words.right.length) {
+        state.words.left.push(makeWord());
+      }
+      recomputeConnectedFlags();
+      render();
+    } catch (err) {
+      alert(`Autofill failed: ${err.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove('loading');
+      btn.querySelector('.btn-label').textContent = '✦ Autofill verbs';
+    }
+  }
+
+  // ── API key modal ──────────────────────────────────────────────────────────
+
+  function openApiModal() {
+    document.getElementById('api-key-input').value = localStorage.getItem('wl_api_key') || '';
+    document.getElementById('api-modal-overlay').classList.add('open');
+    document.getElementById('api-key-input').focus();
+  }
+  function closeApiModal() {
+    document.getElementById('api-modal-overlay').classList.remove('open');
+  }
+  function saveApiKey() {
+    const val = document.getElementById('api-key-input').value.trim();
+    if (val) { localStorage.setItem('wl_api_key', val); document.getElementById('api-key-btn').classList.add('has-key'); }
+    else      { localStorage.removeItem('wl_api_key');  document.getElementById('api-key-btn').classList.remove('has-key'); }
+    closeApiModal();
+  }
+
+  // ── Pairings Sync ──────────────────────────────────────────────────────────
+
+  function syncPairings() {
+    if (state.pairingsManuallyEdited) return;
+    const lines = state.connections
+      .map(conn => {
+        const lw = state.words.left.find(w => w.id === conn.leftId);
+        const rw = state.words.right.find(w => w.id === conn.rightId);
+        if (!lw || !rw || !lw.text.trim() || !rw.text.trim()) return null;
+        return `${lw.text.trim()} ${rw.text.trim()}`;
+      })
+      .filter(Boolean);
+    document.getElementById('pairings-textarea').value = lines.join('\n');
+  }
+
+  function resetPairingsSync() {
+    state.pairingsManuallyEdited = false;
+    syncPairings();
+  }
+
+  function copyPairings() {
+    const text = document.getElementById('pairings-textarea').value;
+    if (!text.trim()) return;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.textContent = '✓ copied';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = '⎘ copy'; btn.classList.remove('copied'); }, 1800);
+    });
+  }
+
+  function clearAll() {
+    state.connections = [];
+    state.words.left = [];
+    state.words.right = [];
+    state.selectedLeftId = null;
+    state.pairingsManuallyEdited = false;
+    state.role = '';
+    document.getElementById('role-input').value = '';
+    document.getElementById('pairings-textarea').value = '';
+    for (let i = 0; i < 5; i++) {
+      state.words.left.push(makeWord());
+      state.words.right.push(makeWord());
+    }
+    updateLeftInstruction();
+    updateAutofillVisibility();
+    render();
+  }
+
+  // ── Cut gesture (drag across a line to delete it) ──────────────────────────
+
+  const cut = { active: false, startX: 0, startY: 0, liveLine: null };
+
+  function startCutGesture(e) {
+    if (e.button !== 0) return;
+    const cr = document.getElementById('columns-section').getBoundingClientRect();
+    cut.active = true;
+    cut.startX = e.clientX - cr.left;
+    cut.startY = e.clientY - cr.top;
+
+    const svg = document.getElementById('connection-svg');
+    cut.liveLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    cut.liveLine.setAttribute('class', 'cut-line');
+    cut.liveLine.setAttribute('x1', cut.startX); cut.liveLine.setAttribute('y1', cut.startY);
+    cut.liveLine.setAttribute('x2', cut.startX); cut.liveLine.setAttribute('y2', cut.startY);
+    svg.appendChild(cut.liveLine);
+    document.body.style.cursor = 'crosshair';
+    document.addEventListener('mousemove', onCutMove);
+    document.addEventListener('mouseup', onCutEnd);
+  }
+
+  function onCutMove(e) {
+    if (!cut.active || !cut.liveLine) return;
+    const cr = document.getElementById('columns-section').getBoundingClientRect();
+    cut.liveLine.setAttribute('x2', e.clientX - cr.left);
+    cut.liveLine.setAttribute('y2', e.clientY - cr.top);
+  }
+
+  function onCutEnd(e) {
+    document.removeEventListener('mousemove', onCutMove);
+    document.removeEventListener('mouseup', onCutEnd);
+    document.body.style.cursor = '';
+    if (!cut.active) return;
+    cut.active = false;
+
+    const cr  = document.getElementById('columns-section').getBoundingClientRect();
+    const cp1 = { x: cut.startX, y: cut.startY };
+    const cp2 = { x: e.clientX - cr.left, y: e.clientY - cr.top };
+
+    // Only treat as a cut if the gesture had meaningful movement
+    const moved = Math.hypot(cp2.x - cp1.x, cp2.y - cp1.y) > 8;
+    if (moved) {
+      const toDelete = [];
+      state.connections.forEach(conn => {
+        const li = document.querySelector(`#left-column  .word-item[data-id="${conn.leftId}"]`);
+        const ri = document.querySelector(`#right-column .word-item[data-id="${conn.rightId}"]`);
+        if (!li || !ri) return;
+        const lp = getDotCenter(li.querySelector('.connection-dot'));
+        const rp = getDotCenter(ri.querySelector('.connection-dot'));
+        if (segmentsIntersect(cp1, cp2, lp, rp)) toDelete.push(conn.id);
+      });
+      if (toDelete.length) {
+        state.connections = state.connections.filter(c => !toDelete.includes(c.id));
+        recomputeConnectedFlags();
+      }
+    }
+
+    cut.liveLine?.remove(); cut.liveLine = null;
+    render();
+  }
+
+  function segmentsIntersect(p1, p2, p3, p4) {
+    function cross(o, a, b) {
+      return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+    }
+    const d1 = cross(p3, p4, p1), d2 = cross(p3, p4, p2);
+    const d3 = cross(p1, p2, p3), d4 = cross(p1, p2, p4);
+    return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) &&
+           ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+  }
+
+  // ── Wire events ────────────────────────────────────────────────────────────
+
+  function wireEvents() {
+    document.getElementById('role-input').addEventListener('input', e => {
+      state.role = e.target.value;
+      updateLeftInstruction();
+      updateAutofillVisibility();
+    });
+    document.getElementById('autofill-btn').addEventListener('click', autofillVerbs);
+
+    document.getElementById('api-key-btn').addEventListener('click', openApiModal);
+    document.getElementById('modal-cancel-btn').addEventListener('click', closeApiModal);
+    document.getElementById('modal-save-btn').addEventListener('click', saveApiKey);
+    document.getElementById('api-modal-overlay').addEventListener('click', e => {
+      if (e.target === e.currentTarget) closeApiModal();
+    });
+    document.getElementById('api-key-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') saveApiKey();
+      if (e.key === 'Escape') closeApiModal();
+    });
+
+    // Cut gesture — drag across canvas (not starting on a dot) to slice a line
+    document.getElementById('columns-section').addEventListener('mousedown', e => {
+      if (e.button !== 0) return;
+      if (e.target.closest('.connection-dot')) return; // dots handled separately
+      startCutGesture(e);
+    });
+
+    document.getElementById('toggle-column-type').addEventListener('click', toggleColumnType);
+
+    // Add word — syncs both columns
+    document.getElementById('add-left-word').addEventListener('click',  () => addWord('left',  true, true));
+    document.getElementById('add-right-word').addEventListener('click', () => addWord('right', true, true));
+
+    document.getElementById('connect-random-btn').addEventListener('click', connectRandomly);
+    document.getElementById('clear-connections-btn').addEventListener('click', clearConnections);
+    document.getElementById('clear-all-btn').addEventListener('click', clearAll);
+    document.getElementById('copy-btn').addEventListener('click', copyPairings);
+
+    document.getElementById('pairings-textarea').addEventListener('input', () => {
+      state.pairingsManuallyEdited = true;
+    });
+    document.getElementById('sync-btn').addEventListener('click', resetPairingsSync);
+
+    new ResizeObserver(() => requestAnimationFrame(renderSVG))
+      .observe(document.getElementById('columns-section'));
+  }
+
+  // ── Init ───────────────────────────────────────────────────────────────────
+
+  function init() {
+    // Pre-populate with a demo so the first impression shows the tool in action
+    state.role = 'gardener';
+    document.getElementById('role-input').value = 'gardener';
+
+    const leftWords  = ['prune', 'cultivate', 'harvest', 'sow', 'water', 'tend'];
+    const rightWords = ['doorknob', 'television', 'receipt', 'coffee mug', 'ceiling', 'wallet'];
+    state.words.left  = leftWords.map(t => makeWord(t));
+    state.words.right = rightWords.map(t => makeWord(t));
+
+    // Wire some unexpected pairs — these become the poem seed
+    createConnection(state.words.left[0].id, state.words.right[1].id); // prune → television
+    createConnection(state.words.left[2].id, state.words.right[2].id); // harvest → receipt
+    createConnection(state.words.left[3].id, state.words.right[4].id); // sow → ceiling
+    createConnection(state.words.left[5].id, state.words.right[5].id); // tend → wallet
+
+    if (localStorage.getItem('wl_api_key')) {
+      document.getElementById('api-key-btn').classList.add('has-key');
+    }
+
+    updateLeftInstruction();
+    updateAutofillVisibility();
+    wireEvents();
+    render();
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
