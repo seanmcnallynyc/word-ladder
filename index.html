@@ -7,12 +7,16 @@
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+    /* Base size bumped for readability (older-adult audience); uses % so it
+       still scales with the reader's own browser font setting. */
+    html { font-size: 118.75%; }        /* ≈ 19px */
+
     :root {
       --bg: #161616;
       --surface: #1f1f1f;
       --border: #2e2e2e;
-      --text: #e8e4da;
-      --muted: #9a9590;
+      --text: #f0ece2;
+      --muted: #b4aea4;
       --gold: #f0c040;
       --gold-glow: rgba(240, 192, 64, 0.3);
       --green: #4a9e87;
@@ -51,9 +55,9 @@
     }
     #steps li {
       counter-increment: steps;
-      font-size: 0.92rem;
-      color: #c0bbb5;
-      line-height: 1.7;
+      font-size: 1.05rem;
+      color: #dcd7cd;
+      line-height: 1.75;
       font-style: italic;
     }
     #steps li::before {
@@ -67,18 +71,18 @@
       width: 100%;
       text-align: center;
       border-top: 1px solid var(--border);
-      font-size: 0.95rem;
-      color: #c0bbb5;
+      font-size: 1.1rem;
+      color: #dcd7cd;
       font-style: italic;
-      line-height: 1.7;
+      line-height: 1.75;
     }
 
     /* ── Poem prompt ── */
     #poem-prompt {
-      font-size: 0.88rem;
-      color: #7a7570;
+      font-size: 1.05rem;
+      color: #a8a29a;
       font-style: italic;
-      line-height: 1.7;
+      line-height: 1.75;
       padding-top: 6px;
     }
 
@@ -110,100 +114,25 @@
       margin-bottom: 40px;
     }
     #app-header h1 {
-      font-size: 2rem;
+      font-size: 2.3rem;
       font-weight: 300;
       letter-spacing: 0.18em;
       text-transform: uppercase;
     }
     #app-header .subtitle {
-      font-size: 0.82rem;
+      font-size: 1rem;
       letter-spacing: 0.1em;
       color: var(--muted);
-      margin-top: 6px;
+      margin-top: 8px;
+      line-height: 1.6;
     }
-
-    /* ── API key button ── */
-    #api-key-btn {
-      position: absolute;
-      top: 0; right: 0;
-      background: none;
-      border: 1px solid var(--border);
-      color: #444;
-      font-size: 0.65rem;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      padding: 4px 8px;
-      border-radius: 3px;
-      cursor: pointer;
-      transition: color 0.15s, border-color 0.15s;
-    }
-    #api-key-btn:hover { color: var(--muted); border-color: var(--muted); }
-    #api-key-btn.has-key { color: var(--green); border-color: var(--green); }
-
-    /* ── API key modal ── */
-    #api-modal-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.7);
-      z-index: 100;
-      align-items: center;
-      justify-content: center;
-    }
-    #api-modal-overlay.open { display: flex; }
-    #api-modal {
-      background: #222;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 28px 32px;
-      width: 420px;
-      max-width: 90vw;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    #api-modal h3 {
-      font-size: 0.8rem;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--muted);
-      font-weight: 400;
-    }
-    #api-modal p { font-size: 0.8rem; color: var(--muted); line-height: 1.6; }
-    #api-key-input {
-      width: 100%;
-      background: #161616;
-      border: 1px solid var(--border);
-      border-radius: 3px;
-      color: var(--text);
-      font-family: 'Courier New', monospace;
-      font-size: 0.8rem;
-      padding: 10px 12px;
-      outline: none;
-    }
-    #api-key-input:focus { border-color: var(--gold); }
-    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
-    .modal-btn {
-      background: none;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 0.72rem;
-      letter-spacing: 0.08em;
-      padding: 7px 16px;
-      border-radius: 3px;
-      cursor: pointer;
-      transition: border-color 0.15s, color 0.15s;
-    }
-    .modal-btn:hover { border-color: var(--gold); color: var(--gold); }
-    .modal-btn.primary { border-color: var(--gold); color: var(--gold); }
-    .modal-btn.primary:hover { background: var(--gold-glow); }
 
     /* ── Pre-columns (role input + instructions + labels) ── */
     #pre-columns {
       margin-bottom: 20px;
     }
 
-    /* Left pre: role input + autofill + instruction + toggle */
+    /* Left pre: role input + instruction + toggle */
     #role-block {
       display: flex;
       flex-direction: column;
@@ -211,7 +140,7 @@
       margin-bottom: 14px;
     }
     #role-label {
-      font-size: 0.74rem;
+      font-size: 0.95rem;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--muted);
@@ -223,50 +152,40 @@
       border: none;
       border-bottom: 1px solid var(--border);
       color: var(--text);
-      font-size: 1.1rem;
+      font-size: 1.4rem;
       font-weight: 300;
       font-style: italic;
-      padding: 6px 0;
+      padding: 8px 0;
       outline: none;
       transition: border-color 0.2s;
       font-family: 'Georgia', serif;
     }
-    #role-input::placeholder { color: #3a3a3a; }
+    #role-input::placeholder { color: #7a746c; }
     #role-input:focus { border-bottom-color: var(--gold); }
 
-    #autofill-btn {
-      display: none;
+    /* ── Dice / "surprise me" buttons ── */
+    .dice-btn {
       align-self: flex-start;
+      flex-shrink: 0;
+      white-space: nowrap;
+      line-height: 1;
       background: none;
       border: 1px solid var(--border);
       color: var(--muted);
-      font-size: 0.7rem;
-      letter-spacing: 0.1em;
+      font-size: 0.9rem;
+      letter-spacing: 0.07em;
       text-transform: uppercase;
-      padding: 5px 12px;
+      padding: 8px 12px;
       border-radius: 3px;
       cursor: pointer;
-      margin-top: 2px;
       transition: border-color 0.2s, color 0.2s, opacity 0.2s;
-      align-items: center;
-      gap: 6px;
     }
-    #autofill-btn.visible { display: flex; }
-    #autofill-btn:hover { border-color: var(--gold); color: var(--gold); }
-    #autofill-btn:disabled { opacity: 0.4; cursor: default; }
-    #autofill-btn .spinner {
-      width: 10px; height: 10px;
-      border: 1.5px solid currentColor;
-      border-top-color: transparent;
-      border-radius: 50%;
-      animation: spin 0.6s linear infinite;
-      display: none;
-    }
-    #autofill-btn.loading .spinner { display: block; }
-    @keyframes spin { to { transform: rotate(360deg); } }
+    .dice-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .dice-btn:disabled { opacity: 0.3; cursor: default; }
+    #random-role-btn { margin-top: 4px; }
 
     .col-instruction {
-      font-size: 0.82rem;
+      font-size: 1.05rem;
       color: var(--muted);
       line-height: 1.6;
       font-style: italic;
@@ -276,17 +195,18 @@
     .col-header-row {
       display: flex;
       align-items: center;
-      height: 30px;
+      gap: 8px;
+      min-height: 40px;
     }
 
     #toggle-column-type {
       background: none;
       border: 1px solid var(--border);
       color: var(--muted);
-      font-size: 0.74rem;
+      font-size: 0.95rem;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      padding: 4px 12px;
+      padding: 8px 14px;
       border-radius: 3px;
       cursor: pointer;
       transition: border-color 0.2s, color 0.2s;
@@ -298,14 +218,30 @@
 
     /* NOUNS label styled to match VERBS toggle weight */
     .col-label {
-      font-size: 0.74rem;
+      font-size: 0.95rem;
       letter-spacing: 0.1em;
       text-transform: uppercase;
       color: var(--muted);
       border: 1px solid var(--border);
-      padding: 4px 12px;
+      padding: 8px 14px;
       border-radius: 3px;
     }
+
+    /* ── "these words are random" callout ── */
+    #random-note {
+      width: 100%;
+      max-width: 760px;
+      margin: 4px 0 22px;
+      padding: 12px 18px;
+      border: 1px solid var(--gold);
+      border-radius: 4px;
+      background: var(--gold-glow);
+      color: var(--text);
+      font-size: 1.05rem;
+      line-height: 1.6;
+    }
+    #random-note[hidden] { display: none; }
+    #random-note strong { color: var(--gold); }
 
     /* ── Columns section (word lists only) ── */
     #columns-section {
@@ -323,13 +259,13 @@
     }
 
     /* ── Word items ── */
-    .word-list { display: flex; flex-direction: column; gap: 6px; }
+    .word-list { display: flex; flex-direction: column; gap: 10px; }
 
     .word-item {
       display: flex;
       align-items: center;
-      gap: 8px;
-      height: 38px;
+      gap: 10px;
+      height: 48px;
     }
 
     .word-input {
@@ -339,24 +275,24 @@
       border-bottom: 1px solid var(--border);
       color: var(--text);
       font-family: 'Courier New', 'Courier', monospace;
-      font-size: 0.95rem;
-      padding: 4px 0;
+      font-size: 1.2rem;
+      padding: 6px 0;
       outline: none;
       transition: opacity 0.2s;
       min-width: 0;
     }
-    .word-input::placeholder { color: #3a3a3a; }
-    .word-item.connected .word-input { opacity: 0.38; }
+    .word-input::placeholder { color: #7a746c; }
+    .word-item.connected .word-input { opacity: 0.5; }
 
     .remove-word-btn {
       background: none;
       border: none;
-      color: #3a3a3a;
-      font-size: 1rem;
+      color: #57534e;
+      font-size: 1.5rem;
       cursor: pointer;
       line-height: 1;
-      padding: 0 2px;
-      opacity: 0;
+      padding: 0 4px;
+      opacity: 0.45;
       transition: opacity 0.15s, color 0.15s;
       flex-shrink: 0;
     }
@@ -365,7 +301,7 @@
 
     /* ── Connection dots ── */
     .connection-dot {
-      width: 12px; height: 12px;
+      width: 16px; height: 16px;
       border-radius: 50%;
       border: 2px solid #3d3d3d;
       cursor: pointer;
@@ -376,7 +312,7 @@
     .connection-dot::before {
       content: '';
       position: absolute;
-      inset: -10px;
+      inset: -14px;
     }
     .connection-dot:hover { border-color: var(--gold); }
     .word-item.selected .connection-dot {
@@ -407,17 +343,17 @@
     .add-word-btn {
       background: none;
       border: none;
-      color: #3a3a3a;
-      font-size: 0.75rem;
+      color: #928b82;
+      font-size: 1rem;
       letter-spacing: 0.08em;
       cursor: pointer;
-      padding: 8px 0;
+      padding: 10px 0;
       text-align: left;
       transition: color 0.15s;
       margin-top: 4px;
     }
-    .add-word-btn:hover { color: var(--muted); }
-    .col-right .add-word-btn { padding-left: 20px; }
+    .add-word-btn:hover { color: var(--gold); }
+    .col-right .add-word-btn { padding-left: 26px; }
 
     /* ── Controls ── */
     #controls-section {
@@ -431,10 +367,10 @@
       background: none;
       border: 1px solid var(--border);
       color: var(--muted);
-      font-size: 0.75rem;
+      font-size: 0.95rem;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      padding: 8px 20px;
+      padding: 11px 24px;
       border-radius: 3px;
       cursor: pointer;
       transition: border-color 0.2s, color 0.2s;
@@ -456,7 +392,7 @@
       justify-content: space-between;
     }
     .pairings-header label {
-      font-size: 0.7rem;
+      font-size: 0.92rem;
       letter-spacing: 0.12em;
       text-transform: uppercase;
       color: var(--muted);
@@ -464,30 +400,30 @@
     #sync-btn {
       background: none;
       border: none;
-      color: #3a3a3a;
-      font-size: 0.7rem;
+      color: #928b82;
+      font-size: 0.9rem;
       letter-spacing: 0.08em;
       cursor: pointer;
-      padding: 2px 6px;
+      padding: 4px 8px;
       border-radius: 2px;
       transition: color 0.15s;
     }
-    #sync-btn:hover { color: var(--muted); }
+    #sync-btn:hover { color: var(--gold); }
     #pairings-textarea {
       width: 100%;
-      min-height: 160px;
+      min-height: 180px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 4px;
       color: var(--text);
       font-family: 'Courier New', 'Courier', monospace;
-      font-size: 1rem;
+      font-size: 1.25rem;
       line-height: 1.8;
-      padding: 16px 20px;
+      padding: 18px 22px;
       outline: none;
       resize: vertical;
     }
-    #pairings-textarea::placeholder { color: #363636; }
+    #pairings-textarea::placeholder { color: #7a746c; }
 
     /* SVG lines */
     .connection-line {
@@ -523,15 +459,15 @@
     #copy-btn {
       background: none;
       border: none;
-      color: #3a3a3a;
-      font-size: 0.7rem;
+      color: #928b82;
+      font-size: 0.9rem;
       letter-spacing: 0.08em;
       cursor: pointer;
-      padding: 2px 6px;
+      padding: 4px 8px;
       border-radius: 2px;
       transition: color 0.15s;
     }
-    #copy-btn:hover { color: var(--muted); }
+    #copy-btn:hover { color: var(--gold); }
     #copy-btn.copied { color: var(--green); }
   </style>
 </head>
@@ -540,31 +476,17 @@
   <header id="app-header">
     <h1>Word Ladder</h1>
     <p class="subtitle">a tool to create unconventional word pairings for creative inspiration</p>
-    <button id="api-key-btn">⚙ API key</button>
   </header>
 
   <div id="instructions">
     <ol id="steps">
-      <li>Think of a role or job i.e. a gardener, a surgeon, a lighthouse keeper, etc.</li>
-      <li>Fill the left column with verbs or actions that are related to that role.</li>
+      <li>Think of a role or job i.e. a gardener, a surgeon, a lighthouse keeper, etc. — or hit 🎲 for a random one.</li>
+      <li>Fill the left column with verbs or actions that are related to that role — or hit 🎲 to pull some at random.</li>
       <li>Fill the right column with nouns or objects you can see around you.</li>
       <li>Connect them by clicking the dots, dragging between them, or letting the tool pair them at random.</li>
       <li>To remove a connection, drag across its line like a knife — it will snap.</li>
     </ol>
     <p id="instructions-tagline">The unlikely combinations that result are your building blocks. Piece them together and see what happens!</p>
-  </div>
-
-  <!-- API key modal -->
-  <div id="api-modal-overlay">
-    <div id="api-modal">
-      <h3>Anthropic API key</h3>
-      <p>Used locally to autofill verbs. Stored only in your browser — never sent anywhere else.</p>
-      <input type="password" id="api-key-input" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
-      <div class="modal-actions">
-        <button class="modal-btn" id="modal-cancel-btn">Cancel</button>
-        <button class="modal-btn primary" id="modal-save-btn">Save</button>
-      </div>
-    </div>
   </div>
 
   <!-- Column headers (role input + instructions + labels) -->
@@ -573,10 +495,7 @@
       <div id="role-block">
         <label id="role-label" for="role-input">type a role or job</label>
         <input type="text" id="role-input" placeholder="enter a role…" autocomplete="off" spellcheck="false">
-        <button id="autofill-btn">
-          <span class="spinner"></span>
-          <span class="btn-label">✦ Autofill verbs</span>
-        </button>
+        <button id="random-role-btn" class="dice-btn" type="button">🎲 random role</button>
       </div>
       <p class="col-instruction" id="left-instruction">What are some verbs associated with your role?</p>
       <div class="col-header-row">
@@ -584,6 +503,7 @@
           <span id="column-type-label">Verbs</span>
           <span>⇄</span>
         </button>
+        <button id="random-words-btn" class="dice-btn" type="button" title="Fill the column with random verbs">🎲 random</button>
       </div>
     </div>
     <div class="col-right">
@@ -593,6 +513,10 @@
       </div>
     </div>
   </div>
+
+  <p id="random-note" hidden>
+    🎲 The left column is filled with <strong>random words</strong> — they are <strong>not</strong> connected to your role. That mismatch is the point: the odd pairings are what spark ideas.
+  </p>
 
   <!-- Word columns (aligned word rows + SVG overlay) -->
   <section class="two-col" id="columns-section">
@@ -627,6 +551,7 @@
     <p id="poem-prompt">now expand these into a short poem where each line incorporates one of the pairings somehow — it doesn't need to make perfect sense.</p>
   </section>
 
+<script src="word-banks.js"></script>
 <script>
   // ── State ──────────────────────────────────────────────────────────────────
 
@@ -640,7 +565,8 @@
     words: { left: [], right: [] },
     connections: [],
     selectedLeftId: null,
-    pairingsManuallyEdited: false
+    pairingsManuallyEdited: false,
+    leftIsRandom: false   // true after "🎲 random" fills the left column
   };
 
   function makeWord(text = '') {
@@ -654,6 +580,11 @@
     renderColumn('right');
     requestAnimationFrame(renderSVG);
     syncPairings();
+    updateRandomNote();
+  }
+
+  function updateRandomNote() {
+    document.getElementById('random-note').hidden = !state.leftIsRandom;
   }
 
   function renderColumn(side) {
@@ -776,6 +707,12 @@
   function updateWordText(id, side, val) {
     const word = state.words[side].find(w => w.id === id);
     if (word) word.text = val;
+    // Once the user hand-edits a left word, they've taken ownership — drop the
+    // "these are random" note.
+    if (side === 'left' && state.leftIsRandom) {
+      state.leftIsRandom = false;
+      updateRandomNote();
+    }
     syncPairings();
   }
 
@@ -996,6 +933,7 @@
       inp.placeholder = state.columnType === 'verbs' ? 'verb…' : 'adjective…';
     });
     updateLeftInstruction();
+    updateRandomWordsLabel();
     renderColumn('left');
   }
 
@@ -1009,87 +947,46 @@
       : `What are some ${type} associated with your role?`;
   }
 
-  function updateAutofillVisibility() {
-    const btn = document.getElementById('autofill-btn');
-    btn.classList.toggle('visible', state.role.trim().length > 0);
+  function updateRandomWordsLabel() {
+    document.getElementById('random-words-btn').title =
+      state.columnType === 'verbs'
+        ? 'Fill the column with random verbs'
+        : 'Fill the column with random adjectives';
   }
 
-  // ── Autofill Verbs ─────────────────────────────────────────────────────────
+  // ── Word banks (offline "surprise me") ─────────────────────────────────────
+  // Data lives in word-banks.js as window.WORD_BANKS. If that file failed to
+  // load, the dice buttons are disabled rather than throwing.
 
-  async function autofillVerbs() {
-    const apiKey = localStorage.getItem('wl_api_key');
-    if (!apiKey) { openApiModal(); return; }
+  const BANKS = window.WORD_BANKS || null;
 
-    const btn = document.getElementById('autofill-btn');
-    btn.disabled = true;
-    btn.classList.add('loading');
-    btn.querySelector('.btn-label').textContent = 'Thinking…';
-
-    const type   = state.columnType === 'verbs' ? 'action verbs' : 'adjectives';
-    const prompt = `List 8 vivid, specific ${type} a ${state.role.trim()} uses or experiences in their work. Return ONLY the words, one per line, no numbers, no punctuation, no explanations.`;
-
-    try {
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'x-api-key': apiKey,
-          'anthropic-version': '2023-06-01',
-          'content-type': 'application/json',
-          'anthropic-dangerous-direct-browser-access': 'true'
-        },
-        body: JSON.stringify({
-          model: 'claude-haiku-4-5-20251001',
-          max_tokens: 150,
-          messages: [{ role: 'user', content: prompt }]
-        })
-      });
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error?.message || `HTTP ${res.status}`);
-      }
-
-      const data = await res.json();
-      const words = data.content[0].text
-        .split('\n')
-        .map(w => w.trim().toLowerCase().replace(/[^a-z\s'-]/g, ''))
-        .filter(Boolean)
-        .slice(0, 8);
-
-      // Replace left words; remove connections to old left words
-      const oldLeftIds = new Set(state.words.left.map(w => w.id));
-      state.connections = state.connections.filter(c => !oldLeftIds.has(c.leftId));
-      state.words.left = words.map(text => makeWord(text));
-      // Pad to match right column count
-      while (state.words.left.length < state.words.right.length) {
-        state.words.left.push(makeWord());
-      }
-      recomputeConnectedFlags();
-      render();
-    } catch (err) {
-      alert(`Autofill failed: ${err.message}`);
-    } finally {
-      btn.disabled = false;
-      btn.classList.remove('loading');
-      btn.querySelector('.btn-label').textContent = '✦ Autofill verbs';
-    }
+  function sampleBank(list, n) {
+    return fisherYates(list.slice()).slice(0, n);
   }
 
-  // ── API key modal ──────────────────────────────────────────────────────────
+  function fillRandomRole() {
+    if (!BANKS) return;
+    const role = BANKS.roles[Math.floor(Math.random() * BANKS.roles.length)];
+    state.role = role;
+    document.getElementById('role-input').value = role;
+    updateLeftInstruction();
+  }
 
-  function openApiModal() {
-    document.getElementById('api-key-input').value = localStorage.getItem('wl_api_key') || '';
-    document.getElementById('api-modal-overlay').classList.add('open');
-    document.getElementById('api-key-input').focus();
-  }
-  function closeApiModal() {
-    document.getElementById('api-modal-overlay').classList.remove('open');
-  }
-  function saveApiKey() {
-    const val = document.getElementById('api-key-input').value.trim();
-    if (val) { localStorage.setItem('wl_api_key', val); document.getElementById('api-key-btn').classList.add('has-key'); }
-    else      { localStorage.removeItem('wl_api_key');  document.getElementById('api-key-btn').classList.remove('has-key'); }
-    closeApiModal();
+  function fillRandomWords() {
+    if (!BANKS) return;
+    const bank = state.columnType === 'verbs' ? BANKS.verbs : BANKS.adjectives;
+    const n = Math.max(state.words.left.length, state.words.right.length, 6);
+    const picks = sampleBank(bank, n);
+
+    // Replace the left column; drop any connections tied to the old words
+    const oldLeftIds = new Set(state.words.left.map(w => w.id));
+    state.connections = state.connections.filter(c => !oldLeftIds.has(c.leftId));
+    state.words.left = picks.map(t => makeWord(t));
+    recomputeConnectedFlags();
+    state.selectedLeftId = null;
+    state.pairingsManuallyEdited = false;
+    state.leftIsRandom = true;
+    render();
   }
 
   // ── Pairings Sync ──────────────────────────────────────────────────────────
@@ -1123,21 +1020,29 @@
     });
   }
 
-  function clearAll() {
+  // Reset everything to an empty starting board — used by "Start Fresh" and on
+  // first load, so the tool always opens blank.
+  function seedBlank(rows = 5) {
     state.connections = [];
     state.words.left = [];
     state.words.right = [];
     state.selectedLeftId = null;
     state.pairingsManuallyEdited = false;
+    state.leftIsRandom = false;
     state.role = '';
+    state.columnType = 'verbs';
     document.getElementById('role-input').value = '';
     document.getElementById('pairings-textarea').value = '';
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < rows; i++) {
       state.words.left.push(makeWord());
       state.words.right.push(makeWord());
     }
     updateLeftInstruction();
-    updateAutofillVisibility();
+    updateRandomWordsLabel();
+  }
+
+  function clearAll() {
+    seedBlank();
     render();
   }
 
@@ -1219,19 +1124,6 @@
     document.getElementById('role-input').addEventListener('input', e => {
       state.role = e.target.value;
       updateLeftInstruction();
-      updateAutofillVisibility();
-    });
-    document.getElementById('autofill-btn').addEventListener('click', autofillVerbs);
-
-    document.getElementById('api-key-btn').addEventListener('click', openApiModal);
-    document.getElementById('modal-cancel-btn').addEventListener('click', closeApiModal);
-    document.getElementById('modal-save-btn').addEventListener('click', saveApiKey);
-    document.getElementById('api-modal-overlay').addEventListener('click', e => {
-      if (e.target === e.currentTarget) closeApiModal();
-    });
-    document.getElementById('api-key-input').addEventListener('keydown', e => {
-      if (e.key === 'Enter') saveApiKey();
-      if (e.key === 'Escape') closeApiModal();
     });
 
     // Cut gesture — drag across canvas (not starting on a dot) to slice a line
@@ -1242,6 +1134,18 @@
     });
 
     document.getElementById('toggle-column-type').addEventListener('click', toggleColumnType);
+
+    // Offline "surprise me" dice — disabled if word-banks.js didn't load
+    const roleDice  = document.getElementById('random-role-btn');
+    const wordsDice = document.getElementById('random-words-btn');
+    if (BANKS) {
+      roleDice.addEventListener('click', fillRandomRole);
+      wordsDice.addEventListener('click', fillRandomWords);
+    } else {
+      roleDice.disabled = true;
+      wordsDice.disabled = true;
+      roleDice.title = wordsDice.title = 'word-banks.js not loaded';
+    }
 
     // Add word — syncs both columns
     document.getElementById('add-left-word').addEventListener('click',  () => addWord('left',  true, true));
@@ -1264,27 +1168,8 @@
   // ── Init ───────────────────────────────────────────────────────────────────
 
   function init() {
-    // Pre-populate with a demo so the first impression shows the tool in action
-    state.role = 'gardener';
-    document.getElementById('role-input').value = 'gardener';
-
-    const leftWords  = ['prune', 'cultivate', 'harvest', 'sow', 'water', 'tend'];
-    const rightWords = ['doorknob', 'television', 'receipt', 'coffee mug', 'ceiling', 'wallet'];
-    state.words.left  = leftWords.map(t => makeWord(t));
-    state.words.right = rightWords.map(t => makeWord(t));
-
-    // Wire some unexpected pairs — these become the poem seed
-    createConnection(state.words.left[0].id, state.words.right[1].id); // prune → television
-    createConnection(state.words.left[2].id, state.words.right[2].id); // harvest → receipt
-    createConnection(state.words.left[3].id, state.words.right[4].id); // sow → ceiling
-    createConnection(state.words.left[5].id, state.words.right[5].id); // tend → wallet
-
-    if (localStorage.getItem('wl_api_key')) {
-      document.getElementById('api-key-btn').classList.add('has-key');
-    }
-
-    updateLeftInstruction();
-    updateAutofillVisibility();
+    // Always open on a blank board — no demo content.
+    seedBlank();
     wireEvents();
     render();
   }

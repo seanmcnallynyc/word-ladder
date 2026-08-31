@@ -4,11 +4,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Running the app
 
-Open `index.html` directly in a browser — no build step, no server, no dependencies. Everything is a single self-contained file.
+Open `index.html` directly in a browser — no server, no dependencies. It loads one sibling file, `word-banks.js`, via a plain `<script>` tag (works over `file://`).
+
+## Files
+
+- `index.html` — the entire app: inline CSS + vanilla JS, no framework/bundler/libraries.
+- `word-banks.js` — **generated**. Sets `window.WORD_BANKS = { roles, verbs, adjectives }` (plain string arrays). Do not hand-edit.
+- `build-banks.js` — the generator. Edit the raw newline-separated lists at the top, then run `node build-banks.js` to regenerate `word-banks.js` (dedupes, lowercases, sorts, prints counts + file size). This is the only build step and it's only needed when changing the word banks.
+- `make_plan.js` — unrelated one-off docx generator; not part of the app.
 
 ## Architecture
 
-The entire app lives in `index.html` as inline CSS + vanilla JS. There is no framework, no bundler, and no external libraries.
+The app lives in `index.html` as inline CSS + vanilla JS.
 
 **State** is a single plain object (`state`) holding:
 - `words.left` / `words.right` — arrays of `{ id, text, connected }` word objects
@@ -16,6 +23,11 @@ The entire app lives in `index.html` as inline CSS + vanilla JS. There is no fra
 - `selectedLeftId` — tracks the pending left-side dot click for click-to-connect
 - `columnType` — `'verbs'` or `'adjectives'`
 - `pairingsManuallyEdited` — flag that suppresses auto-sync to the pairings textarea
+- `leftIsRandom` — set true by the "🎲 random" fill; shows the `#random-note` callout. Cleared by `seedBlank()` and by any hand-edit of a left word.
+
+**Startup / reset:** `seedBlank()` builds an empty board (no role, blank rows, no connections, verbs mode). It's called by both `init()` (so the tool always opens blank — no demo content) and `clearAll()` ("Start Fresh").
+
+**Sizing:** `html { font-size: 118.75% }` sets a larger base (older-adult audience); everything else is in `rem`, so it scales from there and still respects the reader's own browser font setting. Text colors were also lifted for contrast on the dark background.
 
 **Render loop** is manual: `render()` calls `renderColumn('left')`, `renderColumn('right')`, `renderSVG()` (via rAF), and `syncPairings()`. DOM elements are reused by `data-id` — existing nodes are updated in place, missing nodes are created, extra nodes are removed.
 
@@ -27,6 +39,8 @@ The entire app lives in `index.html` as inline CSS + vanilla JS. There is no fra
 - *Move*: dragging an already-connected dot lifts its existing connection; dropping on a free dot re-connects, dropping nowhere restores the original
 - *Cut gesture*: mousedown on the canvas (not a dot) draws a red slash line; on mouseup, any connection lines it intersects are deleted via `segmentsIntersect()`
 
-**Autofill** calls the Anthropic Messages API directly from the browser (`claude-haiku-4-5-20251001`). The API key is stored in `localStorage` under key `wl_api_key` and never leaves the browser. The header `anthropic-dangerous-direct-browser-access: true` is required for direct browser calls.
+**Role input** (`#role-input`) personalizes the left-column instruction text (`updateLeftInstruction()`). It has no other effect — there is no network call anywhere in the app.
+
+**Dice buttons** (`#random-role-btn`, `#random-words-btn`) pull from `window.WORD_BANKS` (loaded from `word-banks.js`). "random role" fills the role input; "🎲 random" replaces the whole left column with a fresh sample (via `sampleBank()`, which reuses `fisherYates`), drops connections to the old left words, and sets `state.leftIsRandom`. The two banks are independent — random words are *not* filtered by the chosen role, so `fillRandomWords()` shows the `#random-note` callout to make that explicit. If `word-banks.js` fails to load, `BANKS` is `null` and both buttons are disabled rather than throwing. The button's tooltip tracks the verbs/adjectives toggle (`updateRandomWordsLabel()`).
 
 **Pairings textarea** auto-populates from connections as `"leftWord rightWord"` per line. Once the user edits it manually, `pairingsManuallyEdited` is set and auto-sync stops. The "↺ reset pairs" button clears that flag and re-syncs.
