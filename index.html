@@ -36,46 +36,59 @@
       gap: 0;
     }
 
-    /* ── Instructions ── */
-    #instructions {
+    /* ── How-it-works strip (compact, always visible) ── */
+    #how {
+      list-style: none;
       width: 100%;
       max-width: 760px;
-      margin-bottom: 36px;
+      margin-bottom: 34px;
       display: flex;
-      flex-direction: column;
+      justify-content: center;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 12px 22px;
     }
-    #steps {
-      list-style: none;
-      counter-reset: steps;
-      display: inline-flex;
-      flex-direction: column;
-      gap: 6px;
-      text-align: left;
+    #how li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1rem;
+      color: var(--text);
+      line-height: 1.4;
     }
-    #steps li {
-      counter-increment: steps;
-      font-size: 1.05rem;
-      color: #dcd7cd;
-      line-height: 1.75;
-      font-style: italic;
+    .how-num {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
     }
-    #steps li::before {
-      content: counter(steps) ".  ";
-      color: var(--muted);
-      font-style: normal;
+    .how-hint { color: var(--muted); }
+    @media (max-width: 620px) {
+      #how {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        padding-left: 8px;
+      }
     }
-    #instructions-tagline {
-      margin-top: 22px;
-      padding-top: 18px;
+
+    /* ── Board hint (contextual, swaps by state) ── */
+    #board-hint {
       width: 100%;
+      max-width: 760px;
+      margin: -4px 0 18px;
       text-align: center;
-      border-top: 1px solid var(--border);
-      font-size: 1.1rem;
-      color: #dcd7cd;
-      font-style: italic;
-      line-height: 1.75;
+      font-size: 1rem;
+      color: var(--muted);
+      line-height: 1.5;
     }
+    #board-hint[hidden] { display: none; }
 
     /* ── Poem prompt ── */
     #poem-prompt {
@@ -120,10 +133,10 @@
       text-transform: uppercase;
     }
     #app-header .subtitle {
-      font-size: 1rem;
-      letter-spacing: 0.1em;
-      color: var(--muted);
-      margin-top: 8px;
+      font-size: 1.05rem;
+      letter-spacing: 0.01em;
+      color: #dcd7cd;
+      margin-top: 10px;
       line-height: 1.6;
     }
 
@@ -475,19 +488,14 @@
 
   <header id="app-header">
     <h1>Word Ladder</h1>
-    <p class="subtitle">a tool to create unconventional word pairings for creative inspiration</p>
+    <p class="subtitle">Pair up words that don't normally belong together — the unlikely combinations are what spark new writing.</p>
   </header>
 
-  <div id="instructions">
-    <ol id="steps">
-      <li>Think of a role or job i.e. a gardener, a surgeon, a lighthouse keeper, etc. — or hit 🎲 for a random one.</li>
-      <li>Fill the left column with verbs or actions that are related to that role — or hit 🎲 to pull some at random.</li>
-      <li>Fill the right column with nouns or objects you can see around you.</li>
-      <li>Connect them by clicking the dots, dragging between them, or letting the tool pair them at random.</li>
-      <li>To remove a connection, drag across its line like a knife — it will snap.</li>
-    </ol>
-    <p id="instructions-tagline">The unlikely combinations that result are your building blocks. Piece them together and see what happens!</p>
-  </div>
+  <ol id="how">
+    <li><span class="how-num">1</span><span>Pick a role <span class="how-hint">or roll&nbsp;🎲</span></span></li>
+    <li><span class="how-num">2</span><span>List verbs &amp; objects</span></li>
+    <li><span class="how-num">3</span><span>Link them into pairs</span></li>
+  </ol>
 
   <!-- Column headers (role input + instructions + labels) -->
   <div class="two-col" id="pre-columns">
@@ -532,6 +540,8 @@
       <button class="add-word-btn" id="add-right-word">+ add word</button>
     </div>
   </section>
+
+  <p id="board-hint" hidden></p>
 
   <section id="controls-section">
     <button class="ctrl-btn" id="connect-random-btn">Connect Randomly</button>
@@ -581,10 +591,27 @@
     requestAnimationFrame(renderSVG);
     syncPairings();
     updateRandomNote();
+    updateBoardHint();
   }
 
   function updateRandomNote() {
     document.getElementById('random-note').hidden = !state.leftIsRandom;
+  }
+
+  // Contextual one-liner above the control buttons — teaches the connect / unlink
+  // gestures only once they're actionable, so the header can stay compact.
+  function updateBoardHint() {
+    const el = document.getElementById('board-hint');
+    const leftReady  = state.words.left.some(w => w.text.trim());
+    const rightReady = state.words.right.some(w => w.text.trim());
+    let msg = '';
+    if (state.connections.length) {
+      msg = 'Click a linked dot to unlink it, or drag across a line to cut it.';
+    } else if (leftReady && rightReady) {
+      msg = 'Click a dot on each side to link them — or use Connect Randomly below.';
+    }
+    el.textContent = msg;
+    el.hidden = !msg;
   }
 
   function renderColumn(side) {
@@ -714,6 +741,7 @@
       updateRandomNote();
     }
     syncPairings();
+    updateBoardHint();
   }
 
   // ── Drag & click on dots ───────────────────────────────────────────────────
@@ -843,11 +871,11 @@
         render();
       }
     } else {
-      // Pure click — only trigger click logic in 'new' mode
+      // Pure click (no drag)
       if (drag.mode === 'new') handleDotClick(drag.fromId, drag.fromSide);
-      // In 'move' mode a click (no drag) restores the connection
-      if (drag.mode === 'move' && drag.moveConn) {
-        state.connections.push(drag.moveConn);
+      // In 'move' mode a plain click UNLINKS the dot — the connection was already
+      // lifted on mousedown, so we just leave it removed instead of restoring it.
+      if (drag.mode === 'move') {
         recomputeConnectedFlags();
         render();
       }

@@ -36,8 +36,13 @@ The app lives in `index.html` as inline CSS + vanilla JS.
 **Interaction modes:**
 - *Click-to-connect*: click a left dot (selects it), then click a right dot to pair them
 - *Drag-to-connect*: mousedown on any dot and drag to the opposite column
-- *Move*: dragging an already-connected dot lifts its existing connection; dropping on a free dot re-connects, dropping nowhere restores the original
-- *Cut gesture*: mousedown on the canvas (not a dot) draws a red slash line; on mouseup, any connection lines it intersects are deleted via `segmentsIntersect()`
+- *Move*: **drag** an already-connected dot to lift its connection; drop on a free dot to re-connect, drop nowhere to restore the original
+- *Click-to-disconnect*: a plain **click** (no drag) on a connected dot unlinks it. The connection is lifted on mousedown either way; `onDragEnd` restores it only when a drag missed a target — a bare click just leaves it removed.
+- *Cut gesture*: mousedown on the canvas (not a dot) draws a red slash line; on mouseup, any connection lines it intersects are deleted via `segmentsIntersect()`. Kept as a bonus for clearing several lines at once.
+
+**Header** is deliberately light: a one-line "why" (`.subtitle`) plus a compact 3-step strip (`#how`, horizontal on desktop, stacks under `max-width: 620px`). The old numbered 1–5 list is gone — the connect/unlink/cut gestures are taught by `#board-hint` instead.
+
+**Board hint** (`#board-hint`, `updateBoardHint()` called from `render()` and `updateWordText()`) is a single contextual line above the controls: shows the "click a dot on each side" prompt once both columns have text, swaps to the "click to unlink / drag to cut" message once any connection exists, hidden otherwise.
 
 **Role input** (`#role-input`) personalizes the left-column instruction text (`updateLeftInstruction()`). It has no other effect — there is no network call anywhere in the app.
 
